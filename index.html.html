@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LKPD Kalorimeter Asas Black</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: satu kolom lembar kerja, bilah progres + stepper menempel di atas, satu tahap tampil per layar.
+   Warna: biru dingin (es) dan oranye hangat (air panas) pada dasar putih-kebiruan. */
+:root{
+  --bg:#f3f7fb; --surface:#ffffff; --ink:#12263a; --muted:#566b80; --line:#d3dfea;
+  --cold:#1b6db5; --cold-soft:#e2f0fb; --warm:#d94f0b; --warm-soft:#fde9dd;
+  --ok:#17794f; --ok-soft:#dcf2e6; --warn:#955a00; --warn-soft:#fcefd2;
+  --font-head:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --font-body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1621; --surface:#12202e; --ink:#e5edf5; --muted:#94a9bd; --line:#26384a;
+    --cold:#5aaaf0; --cold-soft:#11304a; --warm:#ff8c50; --warm-soft:#3a2213;
+    --ok:#4fcf93; --ok-soft:#0f3829; --warn:#f0b34d; --warn-soft:#392c11;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:48px}
+.wrap{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);line-height:1.2;text-wrap:balance;margin:0}
+.s{font-style:italic;font-family:var(--font-head);white-space:nowrap}
+.s sub,.s sup{font-style:normal;font-size:.72em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+
+/* Header */
+.hero{margin:0 -16px;padding:28px 16px 24px;background:#10283f;color:#eef5fb}
+.hero .wrap{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#f3a373;font-weight:600}
+.hero h1{font-size:clamp(1.6rem,5vw,2.3rem)}
+.hero p{margin:0;color:#b8cadb;max-width:60ch}
+.identity{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.identity label{display:block;font-size:.8rem;color:#b8cadb;margin-bottom:4px}
+.identity input,.identity textarea{width:100%;background:#17344f;border:1px solid #2d506f;border-radius:6px;padding:9px 11px;color:#fff}
+.identity input::placeholder,.identity textarea::placeholder{color:#7f9bb5}
+.identity textarea{resize:vertical;min-height:44px}
+
+/* Progress + stepper */
+.bar{position:sticky;top:0;z-index:20;margin:0 -16px;padding:10px 16px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.track{flex:1;height:10px;background:var(--cold-soft);border-radius:99px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--cold),var(--warm));border-radius:99px;transition:width .35s}
+.pct{font-family:var(--font-head);font-weight:700;min-width:3.2ch;text-align:right;font-variant-numeric:tabular-nums}
+.saved{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.step{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border:1px solid var(--line);background:var(--surface);border-radius:99px;cursor:pointer;font-size:.82rem;color:var(--muted);white-space:nowrap}
+.step .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;background:var(--cold-soft);color:var(--cold)}
+.step.done .n{background:var(--ok);color:#fff}
+.step.active{border-color:var(--warm);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--warm)}
+.step.active:not(.done) .n{background:var(--warm);color:#fff}
+
+/* Stage cards */
+main{margin-top:22px}
+.stage{display:none}
+.stage.active{display:block}
+.stage-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.badge{flex:0 0 auto;font-family:var(--font-head);font-weight:700;font-size:.8rem;background:var(--warm);color:#fff;padding:4px 10px;border-radius:5px;letter-spacing:.04em;text-transform:uppercase}
+.stage-head h2{font-size:clamp(1.3rem,4vw,1.7rem)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.card h3{font-size:1.05rem;margin-bottom:8px}
+.lead{margin:0 0 14px;color:var(--muted)}
+.phenomenon{font-size:1.06rem;border-left:4px solid var(--warm);padding:2px 0 2px 16px;margin:0}
+textarea,.field{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+textarea{resize:vertical;min-height:84px}
+textarea:focus,.field:focus{border-color:var(--cold);background:var(--surface)}
+.qlabel{display:block;font-weight:600;margin-bottom:6px}
+
+/* Illustration */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.compare figure{margin:0;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 8px}
+.compare svg{width:100%;max-width:210px;height:auto}
+.compare figcaption{font-size:.88rem;color:var(--muted)}
+.compare figcaption b{display:block;color:var(--ink);font-family:var(--font-head);font-size:1rem}
+.svg-line{stroke:var(--ink);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.svg-liquid{fill:var(--warm-soft);stroke:var(--warm);stroke-width:2}
+.svg-steam{stroke:var(--warm);fill:none;stroke-width:2.5;stroke-linecap:round;opacity:.7}
+.svg-loss{stroke:var(--warm);fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.svg-loss.faint{opacity:.35;stroke-dasharray:2 7}
+.svg-gap{fill:var(--cold-soft);stroke:var(--cold);stroke-width:1.5}
+
+/* Checklists */
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ok);flex:0 0 auto}
+.check .t{flex:1;min-width:0}
+.check .h{display:block;font-size:.85rem;color:var(--muted)}
+.check:has(input:checked){background:var(--ok-soft);border-color:var(--ok)}
+.check:has(input:checked) .t{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.proc{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.proc li{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:start;padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.proc .num{width:34px;height:34px;border-radius:50%;background:var(--cold-soft);color:var(--cold);display:grid;place-items:center;font-family:var(--font-head);font-weight:700}
+.proc li.done{background:var(--ok-soft);border-color:var(--ok)}
+.proc li.done .num{background:var(--ok);color:#fff}
+.proc .txt{min-width:0}
+.donebtn{border:1px solid var(--cold);background:transparent;color:var(--cold);border-radius:7px;padding:6px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.done .donebtn{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* Data table */
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.row .lab small{display:block;color:var(--muted)}
+.row.auto{background:var(--cold-soft);border-color:var(--cold)}
+.unit-input{display:flex;align-items:center;gap:8px}
+.unit-input .field{text-align:right;font-variant-numeric:tabular-nums}
+.unit-input .u{color:var(--muted);font-size:.85rem;min-width:2.6ch}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--cold);color:#fff;padding:1px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.field[readonly]{background:transparent;border-style:dashed;font-weight:600}
+
+/* Analysis */
+.consts{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--cold-soft);border:1px solid var(--cold);border-radius:10px;padding:16px;margin-bottom:16px}
+.consts h3{grid-column:1/-1;font-size:1rem;color:var(--cold)}
+.const{background:var(--surface);border-radius:8px;padding:10px 12px}
+.const .val{font-family:var(--font-head);font-weight:700;font-size:1.05rem}
+.const .alt{display:block;color:var(--muted);font-size:.9rem}
+.qcard .qtext{margin:0 0 12px}
+.qcard .qn{font-family:var(--font-head);font-weight:700;color:var(--warm)}
+.ans{display:grid;gap:10px}
+.ans label{font-size:.82rem;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+.checkbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+.btn{border:0;border-radius:8px;padding:11px 18px;font-weight:600;cursor:pointer;background:var(--cold);color:#fff}
+.btn.warm{background:var(--warm)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{border-color:var(--warm);color:var(--warm)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{color:var(--muted);font-size:.9rem}
+.result{border:1px solid var(--warm);background:var(--warm-soft);border-radius:10px;padding:16px;margin-bottom:16px}
+.result h3{color:var(--warm);margin-bottom:10px}
+.result table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.result th,.result td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--warm) 30%,transparent);text-align:right;vertical-align:top}
+.result th:first-child,.result td:first-child{text-align:left}
+.result th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.tscroll{overflow-x:auto}
+.notice{margin:12px 0 0;padding:10px 12px;border-radius:7px;background:var(--warn-soft);color:var(--warn);font-size:.9rem}
+.notice.ok{background:var(--ok-soft);color:var(--ok)}
+.formula{margin:12px 0 0;font-size:.9rem;color:var(--muted)}
+
+/* Nav + export */
+.nav{display:flex;justify-content:space-between;gap:10px;margin:8px 0 28px}
+.export h3{margin-bottom:6px}
+.export .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+footer{margin-top:20px;font-size:.8rem;color:var(--muted);text-align:center}
+
+@media (max-width:600px){
+  .identity{grid-template-columns:1fr}
+  .compare{gap:8px}
+  .row{grid-template-columns:1fr}
+  .consts{grid-template-columns:1fr}
+  .proc li{grid-template-columns:34px 1fr}
+  .proc .donebtn{grid-column:2;justify-self:start}
+  .saved{display:none}
+}
+
+/* Cetak: tampilkan semua tahap, tema terang */
+@media print{
+  :root:root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#999;--cold:#1b6db5;--cold-soft:#eef5fb;--warm:#c24400;--warm-soft:#fdf0e8;--ok:#17794f;--ok-soft:#eef8f2;--warn:#7a4800;--warn-soft:#fbf3de}
+  body{padding:0;font-size:11pt;background:#fff}
+  .hero{margin:0 0 12px;background:#fff;color:#000;border-bottom:2px solid #000;padding:0 0 10px}
+  .hero p,.eyebrow,.identity label{color:#333}
+  .identity input,.identity textarea{background:#fff;border:1px solid #666;color:#000}
+  .bar,.nav,.export,.checkbar,.donebtn,footer,.noprint{display:none!important}
+  .stage{display:block!important;margin-bottom:18px}
+  .card,.row,.proc li,.check,.result,.consts{break-inside:avoid}
+  .stage-head{break-after:avoid}
+  textarea{resize:none;overflow:visible;min-height:0;border:1px solid #888;background:#fff}
+  .fill{print-color-adjust:exact}
+  .badge,.tag,.check input{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fill{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Fisika SMA · Kalor dan Perpindahan Kalor</span>
+    <h1>LKPD Percobaan Kalorimeter (Asas Black)</h1>
+    <p>Campurkan air panas dan es batu di dalam kalorimeter, lalu uji apakah kalor yang dilepas sama dengan kalor yang diterima.</p>
+    <div class="identity">
+      <div>
+        <label for="kelompok">Nama Kelompok</label>
+        <input id="kelompok" type="text" data-key="kelompok" placeholder="Contoh: Kelompok 3 / XI IPA 2" autocomplete="off">
+      </div>
+      <div>
+        <label for="anggota">Nama Anggota</label>
+        <textarea id="anggota" data-key="anggota" rows="2" placeholder="Satu nama per baris"></textarea>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="bar" role="navigation" aria-label="Progres LKPD">
+  <div class="wrap">
+    <div class="bar-top">
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="track"><div class="fill" id="fill"></div></div>
+      <span class="pct" id="pct">0%</span>
+      <span class="saved" id="saved">Tersimpan otomatis</span>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+</div>
+
+<div class="wrap">
+<main id="main">
+
+  <!-- TAHAP 1 -->
+  <section class="stage" data-stage="0" aria-labelledby="h0">
+    <div class="stage-head"><span class="badge">Tahap 1</span><h2 id="h0">Orientasi Masalah</h2></div>
+    <div class="card">
+      <p class="phenomenon">Jika kamu menyeduh minuman panas di dalam gelas kaca biasa dan meletakkannya di atas meja, minuman tersebut akan cepat menjadi dingin. Namun, jika minuman yang sama disimpan di dalam termos atau wadah tertutup khusus berbahan isolator, kehangatannya dapat bertahan jauh lebih lama. Mengapa wadah yang berbeda dapat memengaruhi cepat atau lambatnya panas berpindah ke lingkungan?</p>
+      <div class="compare">
+        <figure>
+          <svg viewBox="0 0 160 170" role="img" aria-label="Gelas kaca biasa dengan banyak panah kalor keluar dari dinding dan uap di atasnya">
+            <path class="svg-steam" d="M66 38 q-7-8 0-16 q7-8 0-16"/>
+            <path class="svg-steam" d="M82 38 q-7-8 0-16 q7-8 0-16"/>
+            <path class="svg-steam" d="M98 38 q-7-8 0-16 q7-8 0-16"/>
+            <path class="svg-liquid" d="M45 70 L52 138 Q53 146 61 146 L99 146 Q107 146 108 138 L115 70 Z"/>
+            <path class="svg-line" d="M40 48 L51 138 Q52 150 62 150 L98 150 Q108 150 109 138 L120 48"/>
+            <path class="svg-loss" d="M38 90 H12 M20 83 L12 90 L20 97"/>
+            <path class="svg-loss" d="M122 90 H148 M140 83 L148 90 L140 97"/>
+            <path class="svg-loss" d="M40 118 H16 M24 111 L16 118 L24 125"/>
+            <path class="svg-loss" d="M120 118 H144 M136 111 L144 118 L136 125"/>
+            <path class="svg-loss" d="M80 162 V170"/>
+          </svg>
+          <figcaption><b>Gelas kaca biasa</b>Kalor mudah keluar, minuman cepat dingin</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 160 170" role="img" aria-label="Termos berdinding ganda dengan celah hampa udara dan hanya sedikit panah kalor">
+            <rect class="svg-line" x="52" y="24" width="56" height="16" rx="4" style="fill:var(--cold-soft)"/>
+            <rect class="svg-line" x="46" y="40" width="68" height="116" rx="12" style="fill:var(--cold-soft)"/>
+            <rect class="svg-gap" x="53" y="47" width="54" height="102" rx="8"/>
+            <rect class="svg-liquid" x="58" y="72" width="44" height="72" rx="6"/>
+            <path class="svg-steam" d="M80 66 v-12" style="opacity:.4"/>
+            <path class="svg-loss faint" d="M44 100 H22 M29 94 L22 100 L29 106"/>
+            <path class="svg-loss faint" d="M116 100 H138 M131 94 L138 100 L131 106"/>
+          </svg>
+          <figcaption><b>Termos / wadah isolator</b>Dinding ganda menghambat kalor, panas bertahan lama</figcaption>
+        </figure>
+      </div>
+    </div>
+    <p class="hint">Kalorimeter bekerja dengan prinsip yang sama seperti termos: dibuat agar kalor sebisa mungkin hanya berpindah di antara zat di dalamnya. Pikirkan hal ini sebelum lanjut ke tahap berikutnya.</p>
+  </section>
+
+  <!-- TAHAP 2 -->
+  <section class="stage" data-stage="1" aria-labelledby="h1">
+    <div class="stage-head"><span class="badge">Tahap 2</span><h2 id="h1">Merumuskan Masalah</h2></div>
+    <div class="card">
+      <p class="lead">Berdasarkan fenomena pencampuran air panas dan es batu di dalam kalorimeter, tuliskan 2 pertanyaan penyelidikan bersama kelompokmu yang berkaitan dengan kalor lepas, kalor terima, perubahan wujud es, dan suhu akhir campuran.</p>
+      <label class="qlabel" for="q0">Pertanyaan penyelidikan 1</label>
+      <textarea id="q0" data-key="q.0" placeholder="Tulis pertanyaan kelompokmu di sini…"></textarea>
+      <label class="qlabel" for="q1" style="margin-top:14px">Pertanyaan penyelidikan 2</label>
+      <textarea id="q1" data-key="q.1" placeholder="Tulis pertanyaan kelompokmu di sini…"></textarea>
+    </div>
+  </section>
+
+  <!-- TAHAP 3 -->
+  <section class="stage" data-stage="2" aria-labelledby="h2">
+    <div class="stage-head"><span class="badge">Tahap 3</span><h2 id="h2">Merumuskan Hipotesis</h2></div>
+    <div class="card">
+      <p class="lead">Buatlah dugaan sementara (hipotesis) untuk menjawab rumusan masalah di atas berdasarkan konsep Asas Black.</p>
+      <label class="qlabel" for="h_0">Hipotesis 1</label>
+      <textarea id="h_0" data-key="h.0" placeholder="Menurut kami, … karena …"></textarea>
+      <label class="qlabel" for="h_1" style="margin-top:14px">Hipotesis 2</label>
+      <textarea id="h_1" data-key="h.1" placeholder="Menurut kami, … karena …"></textarea>
+    </div>
+  </section>
+
+  <!-- TAHAP 4 -->
+  <section class="stage" data-stage="3" aria-labelledby="h3">
+    <div class="stage-head"><span class="badge">Tahap 4</span><h2 id="h3">Alat dan Bahan</h2></div>
+    <p class="lead">Centang setiap alat dan bahan yang sudah tersedia di meja kelompokmu.</p>
+    <ul class="checks" id="alat"></ul>
+  </section>
+
+  <!-- TAHAP 5 -->
+  <section class="stage" data-stage="4" aria-labelledby="h4">
+    <div class="stage-head"><span class="badge">Tahap 5</span><h2 id="h4">Prosedur Percobaan</h2></div>
+    <p class="lead">Kerjakan berurutan. Tekan “Selesai” setelah satu langkah tuntas agar kelompokmu tahu posisi praktikum.</p>
+    <ol class="proc" id="proc"></ol>
+  </section>
+
+  <!-- TAHAP 6 -->
+  <section class="stage" data-stage="5" aria-labelledby="h5">
+    <div class="stage-head"><span class="badge">Tahap 6</span><h2 id="h5">Data Pengamatan</h2></div>
+    <p class="lead">Isi nilai hasil pengukuran. Gunakan titik atau koma untuk desimal. Massa air panas dihitung otomatis.</p>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <!-- TAHAP 7 -->
+  <section class="stage" data-stage="6" aria-labelledby="h6">
+    <div class="stage-head"><span class="badge">Tahap 7</span><h2 id="h6">Analisis Data</h2></div>
+    <div class="consts">
+      <h3>Tetapan fisika (boleh dipakai sebagai acuan)</h3>
+      <div class="const">
+        <span class="s">c<sub>air</sub></span> kalor jenis air
+        <div class="val">1 kal/g·°C</div><span class="alt">atau 4.200 J/kg·°C</span>
+      </div>
+      <div class="const">
+        <span class="s">L<sub>es</sub></span> kalor lebur es
+        <div class="val">80 kal/g</div><span class="alt">atau 336.000 J/kg</span>
+      </div>
+    </div>
+    <div id="analisis"></div>
+
+    <div class="card noprint">
+      <h3>Cek Hasil Perhitungan</h3>
+      <p class="hint" style="margin:0 0 10px">Setelah selesai menghitung sendiri, bandingkan jawabanmu dengan hitungan otomatis dari data di Tahap 6. Sistem mengasumsikan sistem terisolasi dan mengabaikan kalor yang diserap kalorimeter.</p>
+      <div class="checkbar"><button class="btn warm" id="btnCek" type="button">Cek Hasil Perhitungan</button><span class="hint" id="cekStatus"></span></div>
+      <div id="cekOut" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- TAHAP 8 -->
+  <section class="stage" data-stage="7" aria-labelledby="h7">
+    <div class="stage-head"><span class="badge">Tahap 8</span><h2 id="h7">Kesimpulan</h2></div>
+    <div class="card">
+      <p class="lead">Tuliskan kesimpulan kelompokmu: apakah Asas Black berlaku pada peristiwa perubahan suhu dan perubahan wujud zat berdasarkan hasil percobaan? Sertakan bukti dari datamu.</p>
+      <label class="qlabel" for="kesimpulan">Kesimpulan kelompok</label>
+      <textarea id="kesimpulan" data-key="kesimpulan" style="min-height:140px" placeholder="Berdasarkan percobaan kami, …"></textarea>
+    </div>
+  </section>
+
+  <div class="nav">
+    <button class="btn ghost" id="prev" type="button">← Sebelumnya</button>
+    <button class="btn" id="next" type="button">Selanjutnya →</button>
+  </div>
+
+  <section class="card export" aria-labelledby="hx">
+    <h3 id="hx">Kumpulkan Hasil Kerja</h3>
+    <p class="hint" style="margin:0">Cetak atau simpan sebagai PDF untuk dikumpulkan, atau unduh laporan agar bisa dikirim ke guru. Isian tersimpan otomatis di peramban ini.</p>
+    <div class="acts">
+      <button class="btn warm" id="btnPrint" type="button">Cetak / Simpan sebagai PDF</button>
+      <button class="btn" id="btnTxt" type="button">Unduh Laporan (.txt)</button>
+      <button class="btn ghost" id="btnJson" type="button">Unduh Data (.json)</button>
+      <button class="btn ghost danger" id="btnReset" type="button">Reset Data</button>
+    </div>
+    <p class="hint" id="exportMsg" aria-live="polite" style="margin:10px 0 0"></p>
+  </section>
+
+  <footer>LKPD Digital Kalorimeter dan Asas Black</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var STORE='lkpd-kalorimeter-v1';
+  var STAGES=['Orientasi','Rumusan Masalah','Hipotesis','Alat & Bahan','Prosedur','Data','Analisis','Kesimpulan'];
+  var C_AIR=1, L_ES=80, J_PER_CAL=4.2; // kal/g°C, kal/g, dan 1 kal = 4,2 J (sesuai tetapan 4200 J/kg°C)
+
+  function sym(b,sub){return '<span class="s">'+b+(sub?'<sub>'+sub+'</sub>':'')+'</span>';}
+  var DEG='<span class="s">°C</span>';
+
+  var ALAT=[
+    ['1 set kalorimeter beserta pengaduk','Wadah berinsulasi tempat air panas dan es dicampur'],
+    ['1 termometer','Untuk mengukur suhu air panas dan suhu akhir campuran'],
+    ['1 neraca digital','Untuk menimbang kalorimeter, air, dan es'],
+    ['1 gelas ukur','Untuk menakar kira-kira 100 mL air panas'],
+    ['Air panas','Suhu secukupnya, hati-hati saat menuang'],
+    ['Potongan es batu','Keringkan permukaannya dengan tisu sebelum ditimbang']
+  ];
+  var LANGKAH=[
+    'Timbang massa kalorimeter kosong beserta pengaduknya, catat sebagai '+sym('m','kal')+'.',
+    'Tuangkan sekitar 100 mL air panas ke dalam kalorimeter, lalu timbang kembali untuk memperoleh massa air panas ('+sym('m','air')+').',
+    'Tutup kalorimeter, masukkan termometer, dan ukur suhu awal air panas setelah stabil sebagai '+sym('T','air')+'.',
+    'Keringkan permukaan es batu dengan tisu, timbang massanya dan catat sebagai '+sym('m','es')+' ('+sym('T','es')+' = 0 '+DEG+').',
+    'Masukkan es batu ke dalam kalorimeter, segera tutup rapat, dan aduk perlahan hingga seluruh es mencair dan suhu stabil. Catat suhu akhir sebagai '+sym('T','ukur')+'.'
+  ];
+  var DATA=[
+    {k:'mkal',lab:'Massa kalorimeter kosong',s:sym('m','kal'),u:'g'},
+    {k:'mkalair',lab:'Massa kalorimeter + air panas',s:sym('m','kal+air'),u:'g'},
+    {k:'mair',lab:'Massa air panas',s:sym('m','air')+' = '+sym('m','kal+air')+' − '+sym('m','kal'),u:'g',auto:true},
+    {k:'Tair',lab:'Suhu awal air panas',s:sym('T','air'),u:'°C'},
+    {k:'mes',lab:'Massa es batu',s:sym('m','es'),u:'g'},
+    {k:'Tes',lab:'Suhu awal es batu',s:sym('T','es'),u:'°C',note:'Terisi 0 secara bawaan, ubah jika perlu'},
+    {k:'Tukur',lab:'Suhu akhir campuran (hasil ukur termometer)',s:sym('T','ukur'),u:'°C'}
+  ];
+  var ANALISIS=[
+    {q:'Berdasarkan data pengamatan, berapakah besar kalor yang dilepaskan oleh air panas ('+sym('Q','lepas')+') saat suhunya turun dari '+sym('T','air')+' menjadi '+sym('T','ukur')+'?',hasil:'Q<sub>lepas</sub> = '},
+    {q:'Berapakah jumlah kalor laten ('+sym('Q','laten')+') yang diserap oleh es batu bersuhu 0 '+DEG+' agar seluruhnya melebur menjadi air bersuhu 0 '+DEG+'?',hasil:'Q<sub>laten</sub> = '},
+    {q:'Setelah seluruh es melebur, berapakah kalor yang dibutuhkan air leburan es ('+sym('Q','naik')+') untuk menaikkan suhunya dari 0 '+DEG+' hingga mencapai suhu akhir campuran ('+sym('T','ukur')+'), serta berapakah total kalor yang diterima ('+sym('Q','terima')+')?',hasil:'Q<sub>naik</sub> dan Q<sub>terima</sub> = '},
+    {q:'Bagaimana perbandingan antara nilai '+sym('Q','lepas')+' dan '+sym('Q','terima')+' yang kalian peroleh? Jika terdapat selisih nilai di antara keduanya, faktor apa saja selama percobaan yang menyebabkan hal tersebut terjadi?',hasil:'Perbandingan dan penyebab selisih = '},
+    {q:'Jika dihitung secara teoritis menggunakan persamaan Asas Black ('+sym('Q','lepas')+' = '+sym('Q','terima')+'), berapakah suhu akhir campuran ('+sym('T','teori')+') yang seharusnya tercapai, dan bagaimana selisihnya jika dibandingkan dengan suhu hasil pengukuran langsung ('+sym('T','ukur')+')?',hasil:'T<sub>teori</sub> dan selisih dengan T<sub>ukur</sub> = '}
+  ];
+
+  function blank(){
+    return {kelompok:'',anggota:'',q:['',''],h:['',''],alat:[false,false,false,false,false,false],langkah:[false,false,false,false,false],
+      data:{mkal:'',mkalair:'',Tair:'',mes:'',Tes:'0',Tukur:''},
+      an:[{cara:'',hasil:''},{cara:'',hasil:''},{cara:'',hasil:''},{cara:'',hasil:''},{cara:'',hasil:''}],
+      kesimpulan:'',stage:0};
+  }
+  var S=blank();
+
+  function load(){
+    try{
+      var raw=localStorage.getItem(STORE);
+      if(!raw)return;
+      var o=JSON.parse(raw), b=blank();
+      S=Object.assign(b,o);
+      S.data=Object.assign(b.data,o.data||{});
+    }catch(e){}
+  }
+  var saveTimer=null;
+  function save(){
+    var el=document.getElementById('saved');
+    try{
+      localStorage.setItem(STORE,JSON.stringify(S));
+      el.textContent='Tersimpan otomatis';
+    }catch(e){el.textContent='Tidak dapat menyimpan di peramban ini';}
+  }
+  function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,250);}
+
+  function getPath(p){return p.split('.').reduce(function(o,k){return o==null?o:o[k];},S);}
+  function setPath(p,v){
+    var ks=p.split('.'),o=S;
+    for(var i=0;i<ks.length-1;i++)o=o[ks[i]];
+    o[ks[ks.length-1]]=v;
+  }
+  function $(s,r){return (r||document).querySelector(s);}
+  function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+  function num(v){
+    if(v===''||v==null)return NaN;
+    return parseFloat(String(v).replace(',','.'));
+  }
+  function fmt(x,d){
+    if(!isFinite(x))return '–';
+    var s=x.toLocaleString('id-ID',{maximumFractionDigits:d==null?2:d,minimumFractionDigits:0});
+    return s;
+  }
+  function nonEmpty(v){return String(v==null?'':v).trim().length>0;}
+
+  /* ---------- build dynamic parts ---------- */
+  function build(){
+    $('#alat').innerHTML=ALAT.map(function(a,i){
+      return '<li><label class="check"><input type="checkbox" data-key="alat.'+i+'" id="alat'+i+'"><span class="t">'+a[0]+'<span class="h">'+a[1]+'</span></span></label></li>';
+    }).join('');
+    $('#proc').innerHTML=LANGKAH.map(function(t,i){
+      return '<li data-step="'+i+'"><span class="num">'+(i+1)+'</span><span class="txt">'+t+'</span><button type="button" class="donebtn" data-done="'+i+'" aria-pressed="false">Selesai</button></li>';
+    }).join('');
+    $('#rows').innerHTML=DATA.map(function(d,i){
+      var id='d_'+d.k;
+      var right=d.auto
+        ? '<div class="unit-input"><input class="field" id="'+id+'" readonly aria-live="polite" placeholder="otomatis"><span class="u">'+d.u+'</span></div>'
+        : '<div class="unit-input"><input class="field" id="'+id+'" data-key="data.'+d.k+'" type="text" inputmode="decimal" autocomplete="off"><span class="u">'+d.u+'</span></div>';
+      return '<div class="row'+(d.auto?' auto':'')+'"><label class="lab" for="'+id+'"><b>'+(i+1)+'. '+d.lab+'</b>'+(d.auto?'<span class="tag">Otomatis</span>':'')+'<small>'+d.s+(d.note?' · '+d.note:'')+'</small></label>'+right+'</div>';
+    }).join('');
+    $('#analisis').innerHTML=ANALISIS.map(function(a,i){
+      return '<div class="card qcard"><p class="qtext"><span class="qn">Pertanyaan '+(i+1)+'.</span> '+a.q+'</p>'+
+        '<div class="ans"><div><label for="an'+i+'c">Cara pengerjaan</label><textarea id="an'+i+'c" data-key="an.'+i+'.cara" placeholder="Tuliskan rumus, substitusi angka, dan langkah hitungmu…"></textarea></div>'+
+        '<div><label for="an'+i+'h">Hasil akhir ('+a.hasil+')</label><input class="field" id="an'+i+'h" type="text" data-key="an.'+i+'.hasil" placeholder="Tulis hasil akhir beserta satuannya" autocomplete="off"></div></div></div>';
+    }).join('');
+    $('#steps').innerHTML=STAGES.map(function(n,i){
+      return '<button type="button" class="step" data-go="'+i+'"><span class="n">'+(i+1)+'</span>'+n+'</button>';
+    }).join('');
+  }
+
+  /* ---------- sync UI from state ---------- */
+  function fillInputs(){
+    $$('[data-key]').forEach(function(el){
+      var v=getPath(el.getAttribute('data-key'));
+      if(el.type==='checkbox')el.checked=!!v;
+      else el.value=v==null?'':v;
+    });
+    autosizeAll();
+  }
+  function autosize(t){
+    t.style.height='auto';
+    t.style.height=Math.max(t.scrollHeight+2,t.offsetHeight>0?0:0)+'px';
+  }
+  function autosizeAll(){$$('textarea').forEach(autosize);}
+
+  function mair(){
+    var a=num(S.data.mkalair), b=num(S.data.mkal);
+    if(isNaN(a)||isNaN(b))return NaN;
+    return a-b;
+  }
+  function renderAuto(){
+    var m=mair(), el=$('#d_mair');
+    el.value=isNaN(m)?'':fmt(m,2);
+    el.style.color=(!isNaN(m)&&m<=0)?'var(--warm)':'';
+    var row=el.closest('.row'), old=$('.rowwarn',row);
+    if(old)old.remove();
+    if(!isNaN(m)&&m<=0){
+      var w=document.createElement('div');
+      w.className='notice rowwarn';w.style.gridColumn='1/-1';
+      w.textContent='Massa air bernilai nol atau negatif. Periksa kembali penimbanganmu.';
+      row.appendChild(w);
+    }
+  }
+
+  /* ---------- progress ---------- */
+  function stageCounts(){
+    var d=S.data;
+    var c=[];
+    c[0]={done:1,total:1}; // orientasi: dianggap selesai saat dibuka
+    c[0].done=S._seen0?1:0;
+    c[1]={done:S.q.filter(nonEmpty).length,total:2};
+    c[2]={done:S.h.filter(nonEmpty).length,total:2};
+    c[3]={done:S.alat.filter(Boolean).length,total:S.alat.length};
+    c[4]={done:S.langkah.filter(Boolean).length,total:S.langkah.length};
+    c[5]={done:['mkal','mkalair','Tair','mes','Tukur'].filter(function(k){return !isNaN(num(d[k]));}).length+(isNaN(num(d.Tes))?0:1),total:6};
+    c[6]={done:S.an.filter(function(a){return nonEmpty(a.cara)&&nonEmpty(a.hasil);}).length,total:5};
+    c[7]={done:nonEmpty(S.kesimpulan)?1:0,total:1};
+    return c;
+  }
+  function renderProgress(){
+    var c=stageCounts();
+    // identitas ikut dihitung sebagai bagian progres (2 isian)
+    var idDone=(nonEmpty(S.kelompok)?1:0)+(nonEmpty(S.anggota)?1:0);
+    var done=idDone,total=2;
+    for(var i=1;i<c.length;i++){done+=c[i].done;total+=c[i].total;}
+    var p=Math.round(done/total*100);
+    $('#fill').style.width=p+'%';
+    $('#pct').textContent=p+'%';
+    $('#track').setAttribute('aria-valuenow',p);
+    $$('.step').forEach(function(b,i){
+      var st=c[i];
+      b.classList.toggle('done',st.done>=st.total);
+      b.classList.toggle('active',i===S.stage);
+      if(i===S.stage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    });
+    $$('#proc li').forEach(function(li,i){
+      var on=!!S.langkah[i];
+      li.classList.toggle('done',on);
+      var btn=$('.donebtn',li);
+      btn.setAttribute('aria-pressed',on);
+      btn.textContent=on?'✓ Selesai':'Selesai';
+    });
+  }
+
+  /* ---------- stage navigation ---------- */
+  function go(i,noScroll){
+    i=Math.max(0,Math.min(STAGES.length-1,i));
+    S.stage=i;
+    if(i===0)S._seen0=true;
+    $$('.stage').forEach(function(s){s.classList.toggle('active',+s.getAttribute('data-stage')===i);});
+    $('#prev').style.visibility=i===0?'hidden':'visible';
+    $('#next').style.visibility=i===STAGES.length-1?'hidden':'visible';
+    renderProgress();
+    autosizeAll();
+    var act=$('.step.active');
+    if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest',inline:'center'});
+    if(!noScroll)window.scrollTo({top:$('main').offsetTop-70,behavior:'smooth'});
+    queueSave();
+  }
+
+  /* ---------- perhitungan Asas Black ---------- */
+  function calc(){
+    var d=S.data;
+    var ma=mair(), Ta=num(d.Tair), me=num(d.mes), Te=num(d.Tes), Tu=num(d.Tukur);
+    if(isNaN(Te))Te=0;
+    var miss=[];
+    if(isNaN(ma))miss.push('massa air panas (isi baris 1 dan 2)');
+    if(isNaN(Ta))miss.push('suhu awal air panas');
+    if(isNaN(me))miss.push('massa es batu');
+    if(isNaN(Tu))miss.push('suhu akhir campuran');
+    if(miss.length)return {ok:false,miss:miss};
+    var Qes=Te<0?me*C_AIR*(0-Te):0; // kalor menaikkan es dari Tes ke 0 °C, bila Tes < 0
+    var Qlepas=ma*C_AIR*(Ta-Tu);
+    var Qlaten=me*L_ES;
+    var Qnaik=me*C_AIR*(Tu-0);
+    var Qterima=Qlaten+Qnaik+Qes;
+    var Tt=(ma*C_AIR*Ta-me*L_ES-Qes)/(C_AIR*(ma+me));
+    var notMelted=Tt<0;
+    if(notMelted)Tt=0;
+    return {ok:true,ma:ma,Ta:Ta,me:me,Te:Te,Tu:Tu,Qes:Qes,Qlepas:Qlepas,Qlaten:Qlaten,Qnaik:Qnaik,Qterima:Qterima,
+      selisihQ:Qlepas-Qterima,pctQ:Qlepas!==0?(Qlepas-Qterima)/Qlepas*100:NaN,Tt:Tt,selisihT:Tt-Tu,notMelted:notMelted};
+  }
+  function kj(cal){return fmt(cal,1)+' kal<br><span class="hint">'+fmt(cal*J_PER_CAL,0)+' J</span>';}
+  var cekShown=false;
+  function renderCek(){
+    var out=$('#cekOut'),st=$('#cekStatus');
+    if(!cekShown){out.innerHTML='';st.textContent='';return;}
+    var r=calc();
+    if(!r.ok){
+      out.innerHTML='<div class="notice">Lengkapi dulu data di Tahap 6: '+r.miss.join(', ')+'.</div>';
+      return;
+    }
+    st.textContent='Dihitung dari data Tahap 6';
+    var h='<div class="result"><h3>Hasil hitungan sistem</h3><div class="tscroll"><table><thead><tr><th>Besaran</th><th>Nilai</th></tr></thead><tbody>';
+    h+='<tr><td>1. '+sym('Q','lepas')+' = '+sym('m','air')+' · '+sym('c','air')+' · ('+sym('T','air')+' − '+sym('T','ukur')+')</td><td>'+kj(r.Qlepas)+'</td></tr>';
+    h+='<tr><td>2. '+sym('Q','laten')+' = '+sym('m','es')+' · '+sym('L','es')+'</td><td>'+kj(r.Qlaten)+'</td></tr>';
+    h+='<tr><td>3. '+sym('Q','naik')+' = '+sym('m','es')+' · '+sym('c','air')+' · ('+sym('T','ukur')+' − 0)</td><td>'+kj(r.Qnaik)+'</td></tr>';
+    if(r.Qes>0)h+='<tr><td>&nbsp;&nbsp;Kalor menaikkan es dari '+fmt(r.Te,1)+' '+DEG+' ke 0 '+DEG+'</td><td>'+kj(r.Qes)+'</td></tr>';
+    h+='<tr><td>3. '+sym('Q','terima')+' total</td><td>'+kj(r.Qterima)+'</td></tr>';
+    h+='<tr><td>4. '+sym('Q','lepas')+' − '+sym('Q','terima')+'</td><td>'+kj(r.selisihQ)+'<br><span class="hint">selisih '+fmt(r.pctQ,1)+'% dari '+sym('Q','lepas')+'</span></td></tr>';
+    h+='<tr><td>5. '+sym('T','teori')+'</td><td>'+fmt(r.Tt,2)+' '+DEG+'</td></tr>';
+    h+='<tr><td>&nbsp;&nbsp;'+sym('T','teori')+' − '+sym('T','ukur')+'</td><td>'+fmt(r.selisihT,2)+' '+DEG+'</td></tr>';
+    h+='</tbody></table></div>';
+    h+='<p class="formula">'+sym('m','air')+'·'+sym('c','air')+'·('+sym('T','air')+' − '+sym('T','teori')+') = '+sym('m','es')+'·'+sym('L','es')+' + '+sym('m','es')+'·'+sym('c','air')+'·('+sym('T','teori')+' − 0)</p>';
+    if(r.notMelted)h+='<div class="notice">Menurut hitungan, kalor air panas tidak cukup untuk melebur seluruh es, sehingga suhu teori adalah 0 °C dan masih ada es tersisa. Periksa lagi massa es dan suhu air panasmu.</div>';
+    else if(r.Tu<0)h+='<div class="notice">Suhu akhir ukur di bawah 0 °C. Periksa lagi pembacaan termometer.</div>';
+    else h+='<div class="notice ok">Bandingkan angka ini dengan jawabanmu. Perbedaan kecil wajar karena kalor juga diserap kalorimeter dan lingkungan.</div>';
+    h+='</div>';
+    out.innerHTML=h;
+  }
+
+  /* ---------- ekspor ---------- */
+  function slug(){
+    var s=(S.kelompok||'kelompok').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'-');
+    return 'LKPD-Kalorimeter-'+(s||'kelompok');
+  }
+  function say(m){var e=$('#exportMsg');e.textContent=m;clearTimeout(say.t);say.t=setTimeout(function(){e.textContent='';},5000);}
+  function download(name,mime,text){
+    try{
+      var b=new Blob([text],{type:mime}), a=document.createElement('a');
+      a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+      say('File '+name+' diunduh.');
+    }catch(e){say('Unduhan tidak berhasil di peramban ini. Gunakan tombol Cetak / Simpan sebagai PDF.');}
+  }
+  function report(){
+    var d=S.data, L=[], hr='='.repeat(60);
+    L.push(hr,'LKPD PERCOBAAN KALORIMETER (ASAS BLACK)',hr,'');
+    L.push('Nama Kelompok : '+(S.kelompok||'-'));
+    L.push('Nama Anggota  : '+(S.anggota||'-').replace(/\n/g,', '));
+    L.push('Diunduh       : '+new Date().toLocaleString('id-ID'),'');
+    L.push('TAHAP 2. RUMUSAN MASALAH');
+    S.q.forEach(function(t,i){L.push((i+1)+'. '+(t||'-'));});
+    L.push('','TAHAP 3. HIPOTESIS');
+    S.h.forEach(function(t,i){L.push((i+1)+'. '+(t||'-'));});
+    L.push('','TAHAP 4. ALAT DAN BAHAN');
+    ALAT.forEach(function(a,i){L.push((S.alat[i]?'[x] ':'[ ] ')+a[0]);});
+    L.push('','TAHAP 5. PROSEDUR (langkah selesai: '+S.langkah.filter(Boolean).length+' dari '+LANGKAH.length+')');
+    S.langkah.forEach(function(v,i){L.push((v?'[x] ':'[ ] ')+'Langkah '+(i+1));});
+    L.push('','TAHAP 6. DATA PENGAMATAN');
+    L.push('m_kal (g)          : '+(d.mkal||'-'));
+    L.push('m_kal+air (g)      : '+(d.mkalair||'-'));
+    L.push('m_air (g)          : '+(isNaN(mair())?'-':fmt(mair(),2)));
+    L.push('T_air (C)          : '+(d.Tair||'-'));
+    L.push('m_es (g)           : '+(d.mes||'-'));
+    L.push('T_es (C)           : '+(d.Tes||'-'));
+    L.push('T_ukur (C)         : '+(d.Tukur||'-'));
+    L.push('','TAHAP 7. ANALISIS DATA');
+    var names=['Q_lepas','Q_laten','Q_naik dan Q_terima','Perbandingan dan penyebab selisih','T_teori dan selisih dengan T_ukur'];
+    S.an.forEach(function(a,i){
+      L.push('Pertanyaan '+(i+1)+' ('+names[i]+')');
+      L.push('  Cara  : '+(a.cara||'-').replace(/\n/g,'\n          '));
+      L.push('  Hasil : '+(a.hasil||'-'));
+    });
+    var r=calc();
+    if(r.ok){
+      L.push('','Pembanding hitungan sistem (kal / J):');
+      L.push('  Q_lepas  = '+fmt(r.Qlepas,1)+' kal / '+fmt(r.Qlepas*J_PER_CAL,0)+' J');
+      L.push('  Q_laten  = '+fmt(r.Qlaten,1)+' kal / '+fmt(r.Qlaten*J_PER_CAL,0)+' J');
+      L.push('  Q_naik   = '+fmt(r.Qnaik,1)+' kal / '+fmt(r.Qnaik*J_PER_CAL,0)+' J');
+      L.push('  Q_terima = '+fmt(r.Qterima,1)+' kal / '+fmt(r.Qterima*J_PER_CAL,0)+' J');
+      L.push('  T_teori  = '+fmt(r.Tt,2)+' C (selisih terhadap T_ukur: '+fmt(r.selisihT,2)+' C)');
+    }
+    L.push('','TAHAP 8. KESIMPULAN',S.kesimpulan||'-','');
+    return L.join('\n');
+  }
+
+  /* ---------- events ---------- */
+  function onInput(e){
+    var el=e.target, key=el.getAttribute&&el.getAttribute('data-key');
+    if(!key)return;
+    if(el.type==='checkbox')setPath(key,el.checked);
+    else setPath(key,el.value);
+    if(el.tagName==='TEXTAREA')autosize(el);
+    renderAuto();renderProgress();renderCek();queueSave();
+  }
+  document.addEventListener('input',onInput);
+  document.addEventListener('change',onInput);
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('button');
+    if(!t)return;
+    if(t.hasAttribute('data-go'))go(+t.getAttribute('data-go'));
+    else if(t.hasAttribute('data-done')){
+      var i=+t.getAttribute('data-done');S.langkah[i]=!S.langkah[i];renderProgress();queueSave();
+    }
+  });
+  $('#prev').addEventListener('click',function(){go(S.stage-1);});
+  $('#next').addEventListener('click',function(){go(S.stage+1);});
+  $('#btnCek').addEventListener('click',function(){cekShown=true;renderCek();});
+  $('#btnPrint').addEventListener('click',function(){autosizeAll();try{window.print();}catch(e){say('Cetak tidak tersedia di peramban ini.');}});
+  $('#btnTxt').addEventListener('click',function(){download(slug()+'.txt','text/plain;charset=utf-8',report());});
+  $('#btnJson').addEventListener('click',function(){
+    var o=JSON.parse(JSON.stringify(S));delete o._seen0;delete o.stage;
+    download(slug()+'.json','application/json;charset=utf-8',JSON.stringify(o,null,2));
+  });
+  var resetArmed=false,resetTimer=null;
+  $('#btnReset').addEventListener('click',function(){
+    var b=this;
+    if(!resetArmed){
+      resetArmed=true;b.textContent='Yakin hapus semua? Klik lagi';
+      resetTimer=setTimeout(function(){resetArmed=false;b.textContent='Reset Data';},4000);
+      return;
+    }
+    clearTimeout(resetTimer);resetArmed=false;b.textContent='Reset Data';
+    S=blank();cekShown=false;
+    try{localStorage.removeItem(STORE);}catch(err){}
+    fillInputs();renderAuto();renderCek();go(0,true);window.scrollTo({top:0});
+    say('Semua isian dihapus.');
+  });
+  window.addEventListener('beforeprint',autosizeAll);
+
+  /* ---------- init ---------- */
+  build();
+  load();
+  fillInputs();
+  renderAuto();
+  go(Math.min(Math.max(+S.stage||0,0),STAGES.length-1),true);
+  window.addEventListener('load',autosizeAll);
+})();
+</script>
+</body>
+</html>
